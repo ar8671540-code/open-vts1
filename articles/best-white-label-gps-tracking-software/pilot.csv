@@ -1,0 +1,6 @@
+vehicle,event_id,point,fix_utc,received_utc,inside_depot,expected_live,expected_history
+demo-1,A,Road,09:00:00,09:00:02,false,A,A
+demo-1,C,Customer,09:10:00,09:10:02,false,C,A-C
+demo-1,B,Depot,09:02:00,09:10:03,true,C,A-B-C
+demo-1,B,Depot,09:02:00,09:10:04,true,C,A-B-C
+demo-1,D,Next stop,09:11:00,09:11:02,false,D,A-B-C-D

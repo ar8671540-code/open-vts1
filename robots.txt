@@ -1,3 +1,3 @@
 User-agent: *
 Allow: /
-Sitemap: https://princeagra21.github.io/sitemap.xml
+Sitemap: https://ar8671540-code.github.io/open-vts1/sitemap.xml
