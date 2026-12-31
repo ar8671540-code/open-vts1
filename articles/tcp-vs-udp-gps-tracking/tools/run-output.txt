@@ -1,0 +1,81 @@
+{
+  "environment": {
+    "python": "3.12.16",
+    "system": "Linux",
+    "machine": "x86_64",
+    "network": "IPv4 loopback only; no imposed loss, timing, or external traffic"
+  },
+  "loopback": {
+    "tcp_total_bytes": 14,
+    "tcp_read_group_bytes": [
+      3,
+      11
+    ],
+    "tcp_decoded": [
+      "GPS-A",
+      "GPS-B"
+    ],
+    "udp_receive_sizes": [
+      5,
+      5
+    ],
+    "udp_decoded": [
+      "GPS-A",
+      "GPS-B"
+    ]
+  },
+  "virtual_model": {
+    "ordered_gate": {
+      "delivery_order": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "unique_history": 5,
+      "missing": [],
+      "latest": 5,
+      "max_delivery_delay_s": 26,
+      "seq3_visible_s": 36
+    },
+    "udp_no_retry": {
+      "delivery_order": [
+        1,
+        3,
+        4,
+        5
+      ],
+      "unique_history": 4,
+      "missing": [
+        2
+      ],
+      "latest": 5,
+      "max_delivery_delay_s": 1,
+      "seq3_visible_s": 21
+    },
+    "udp_selective_retry": {
+      "delivery_order": [
+        1,
+        3,
+        4,
+        2,
+        5
+      ],
+      "unique_history": 5,
+      "missing": [],
+      "latest": 5,
+      "max_delivery_delay_s": 26,
+      "seq3_visible_s": 21
+    }
+  },
+  "header_model": {
+    "payload_bytes": 100,
+    "devices": 1000,
+    "interval_s": 10,
+    "reports_per_day": 8640000.0,
+    "tcp_forward_bytes": 1209600000.0,
+    "udp_forward_bytes": 1105920000.0,
+    "difference_bytes": 103680000.0
+  }
+}

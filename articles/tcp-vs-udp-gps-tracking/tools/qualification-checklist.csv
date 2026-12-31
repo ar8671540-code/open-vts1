@@ -1,0 +1,13 @@
+test_id,scope,scenario,expected_outcome,actual_outcome,evidence,pass_fail
+Q01,configuration,exact model firmware and transport port,authorized compatible listener and device identity,,,
+Q02,TCP framing,split frame and combined frames,correct message boundaries and bounded buffer,,,
+Q03,UDP datagram,loss reorder repeats and malformed size,documented recovery or expiry and no incorrect state,,,
+Q04,ACK,confirmation lost after durable acceptance,retry reconciled without repeated logical side effects,,,
+Q05,reconnect,known temporary network outage and replay,required history recovered within agreed window,,,
+Q06,latest state,older valid observation after newer valid observation,history policy followed without stale latest regression,,,
+Q07,endpoint mapping,authorized reconnect or mapping change,identity and permitted customer retained,,,
+Q08,security,authorized and unauthorized synthetic device inputs,invalid inputs rejected and no cross-tenant disclosure,,,
+Q09,combined workload,representative ingestion and authorized reader operations,requirements for latency backlog and correctness met,,,
+Q10,commands,benign status query or bench simulation only,correlated safe authorized outcome and expiry behavior,,,
+Q11,traffic,representative bidirectional byte measurement,same declared requirements and accounting method,,,
+Q12,energy,representative device power measurement,matching profiles and documented measurement conditions,,,

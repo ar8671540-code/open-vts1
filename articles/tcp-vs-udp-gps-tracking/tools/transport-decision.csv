@@ -1,0 +1,5 @@
+profile_id,device_model,firmware,protocol_variant,allowed_transport,listener_port,data_class,loss_or_expiry_policy,application_ack_contract,acceptance_boundary,event_identity,replay_and_retry_policy,security_and_enrollment,command_requirements,measured_evidence,decision
+P01,,,,,,critical history,,,,,,,,,
+P02,,,,,,expendable live samples if contract permits,,,,,,,,,
+P03,,,,,,required alarms/events,,,,,,,,,
+P04,,,,,,authorized command/status exchange,,,,,,,,,

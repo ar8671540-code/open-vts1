@@ -1,0 +1,8 @@
+Run date: 2026-12-30, Asia/Kolkata.
+Linux x86_64; Python 3.12.16.
+Commands: PYTHONDONTWRITEBYTECODE=1 python test_transport_lab.py
+          PYTHONDONTWRITEBYTECODE=1 python transport_lab.py --out results
+One actual local IPv4 TCP connection and two UDP datagrams per invocation. Address 127.0.0.1; ephemeral ports; fixed tiny payloads; two-second socket timeout. No external address, physical tracker, simulated network impairment, throughput timing or production platform.
+TCP read groups deliberately chosen as 3 and 11 bytes; no claim about individual recv() return sizes or segment boundaries.
+Virtual model: assigned event times 0, 10, 20, 30, 40 seconds; arrival schedule (1,1),(21,3),(31,4),(36,2),(41,5). Values are (time_seconds, sequence). Recovery of observation 2 at t=36 is a stipulated input, not measured or simulated TCP behavior.
+Header model: 1,000 devices, 100 B application report every 10 s, one report per segment/datagram, basic IPv4 and transport headers, forward-only traffic. No other overhead.

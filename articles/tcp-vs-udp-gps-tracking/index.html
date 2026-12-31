@@ -1,0 +1,1185 @@
+<!doctype html>
+<html lang="en-US"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>TCP vs UDP in GPS Tracking: Transport Architecture Guide</title><meta name="description" content="Compare TCP and UDP in GPS tracking, including framing, acknowledgments, data loss, mobile network recovery, security, and a tested loopback example."><meta name="robots" content="index,follow,max-image-preview:large"><meta property="og:title" content="TCP vs UDP in GPS Tracking: Choosing the Right Communication Architecture"><meta property="og:description" content="Compare TCP and UDP in GPS tracking, including framing, acknowledgments, data loss, mobile network recovery, security, and a tested loopback example."><meta property="og:type" content="article"><link rel="canonical" href="https://ar8671540-code.github.io/open-vts1/articles/tcp-vs-udp-gps-tracking/"><meta property="og:url" content="https://ar8671540-code.github.io/open-vts1/articles/tcp-vs-udp-gps-tracking/"><meta property="og:image" content="https://ar8671540-code.github.io/open-vts1/articles/tcp-vs-udp-gps-tracking/images/tcp-vs-udp-gps-tracking.jpg"><meta property="og:image:width" content="1600"><meta property="og:image:height" content="900"><meta property="og:image:alt" content="TCP vs UDP in GPS Tracking: Choosing the Right Communication Architecture"><meta property="article:published_time" content="2026-12-31"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="TCP vs UDP in GPS Tracking: Transport Architecture Guide"><meta name="twitter:description" content="Compare TCP and UDP in GPS tracking, including framing, acknowledgments, data loss, mobile network recovery, security, and a tested loopback example."><meta name="twitter:image" content="https://ar8671540-code.github.io/open-vts1/articles/tcp-vs-udp-gps-tracking/images/tcp-vs-udp-gps-tracking.jpg"><meta name="twitter:image:alt" content="TCP vs UDP in GPS Tracking: Choosing the Right Communication Architecture"><script type="application/ld+json">{"@context":"https://schema.org","@type":"Article","headline":"TCP vs UDP in GPS Tracking: Choosing the Right Communication Architecture","description":"Compare TCP and UDP in GPS tracking, including framing, acknowledgments, data loss, mobile network recovery, security, and a tested loopback example.","image":"https://ar8671540-code.github.io/open-vts1/articles/tcp-vs-udp-gps-tracking/images/tcp-vs-udp-gps-tracking.jpg","datePublished":"2026-12-31","inLanguage":"en-US","mainEntityOfPage":"https://ar8671540-code.github.io/open-vts1/articles/tcp-vs-udp-gps-tracking/","url":"https://ar8671540-code.github.io/open-vts1/articles/tcp-vs-udp-gps-tracking/","author":{"@type":"Organization","name":"Open VTS","url":"https://openvts.io/"},"publisher":{"@type":"Organization","name":"Open VTS","url":"https://openvts.io/"}}</script><script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Technical articles","item":"https://ar8671540-code.github.io/open-vts1/"},{"@type":"ListItem","position":2,"name":"TCP vs UDP in GPS tracking","item":"https://ar8671540-code.github.io/open-vts1/articles/tcp-vs-udp-gps-tracking/"}]}</script><style>
+:root{--ink:#151619;--muted:#575b61;--line:#dedfe1;--surface:#f3f2ef;--paper:#fff;--link:#0a66c2}*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:var(--surface);font:17px/1.74 Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;color:var(--ink)}main{max-width:1016px;margin:24px auto 48px;background:var(--paper);padding:30px 56px 48px;border:1px solid #e4e3e1;border-radius:12px}header{display:flex;justify-content:space-between;align-items:center;gap:16px;border-bottom:1px solid var(--line);padding-bottom:20px;margin-bottom:30px}.brand{display:inline-flex;align-items:center}.brand img{width:148px;height:auto;display:block}.stage{font-size:12px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted)}h1{font-size:clamp(32px,5vw,48px);line-height:1.1;letter-spacing:-.04em;margin:0 0 16px}h2{font-size:clamp(24px,3vw,32px);line-height:1.23;letter-spacing:-.025em;margin:44px 0 14px;scroll-margin-top:16px}h3{font-size:21px;line-height:1.35;margin:25px 0 10px;letter-spacing:-.01em}p{margin:0 0 16px}.byline{font-size:14px;color:var(--muted);margin:0 0 25px}a{color:var(--link);text-underline-offset:3px}a:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--link);outline-offset:4px}ul,ol{padding-left:25px;margin:10px 0 20px}li{padding:3px 0}.toc{border:1px solid var(--line);border-radius:10px;padding:18px 22px;margin:30px 0;font-size:15px}.toc ol{columns:2;column-gap:36px;margin:8px 0 0;padding-left:20px}.toc li{break-inside:avoid;padding:3px 0}.table-wrap{border:1px solid var(--line);border-radius:9px;overflow-x:auto;margin:20px 0 26px}table{border-collapse:collapse;width:100%;min-width:470px;font-size:14.5px;line-height:1.55}th,td{padding:12px 14px;text-align:left;vertical-align:top;border-bottom:1px solid #e5e5e5}thead th{background:#eff0f1;font-weight:700}tbody tr:nth-child(even){background:#fafafa}tbody tr:last-child td{border-bottom:0}strong{font-weight:720}.cta-link{display:inline-block;color:white;background:#151619;border-radius:25px;padding:12px 20px;font-weight:750;text-decoration:none}footer{border-top:1px solid var(--line);margin-top:28px;padding-top:18px;color:var(--muted);font-size:13px}.skip{position:absolute;left:-10000px}.skip:focus{left:10px;top:10px;padding:10px;background:#fff;z-index:3}.article-figure{margin:28px 0 34px;break-inside:avoid}.article-figure img{display:block;width:100%;height:auto;border:1px solid #dedfe1;border-radius:10px;background:#fff}.article-figure figcaption{margin-top:10px;font-size:13.5px;color:var(--muted);line-height:1.55}.cover-figure{margin:24px 0 30px}.video-wrap{position:relative;aspect-ratio:16/9;overflow:hidden;background:#161616;border-radius:10px;margin:24px 0 12px}.video-wrap iframe{border:0;width:100%;height:100%;position:absolute;inset:0}.image-zoom{display:block;text-decoration:none}.image-zoom:focus-visible{outline-offset:2px}
+@media(max-width:680px){body{font-size:16px;background:#fff}main{margin:0;padding:20px 19px 36px;border:0;border-radius:0}header{flex-wrap:wrap}.toc ol{columns:1}h2{margin-top:34px}th,td{padding:10px}.article-figure{margin:24px 0 28px}.article-figure figcaption{font-size:13px}.stage{font-size:10px}.brand img{width:125px}}
+@media print{body{background:#fff}main{border:0;margin:0;padding:0;max-width:none}.table-wrap{overflow:visible}table{min-width:0}h2,h3{break-after:avoid}.video-wrap{display:none}}@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+
+.figure-scroll{overflow-x:auto;overscroll-behavior-inline:contain;border:1px solid #dedfe1;border-radius:10px;background:white}.figure-scroll img{border:0;border-radius:0}.article-figure{margin:30px 0 32px}.figure-scroll:focus-visible{outline-offset:3px}@media(max-width:680px){.figure-scroll img{min-width:760px}.figure-scroll{scrollbar-width:thin}}@media print{.figure-scroll{overflow:visible}.figure-scroll img{min-width:0!important}}
+.figure-scroll::after{display:none}@media(max-width:680px){.figure-scroll::after{content:"Swipe to explore the full diagram";display:block;position:sticky;left:0;width:100%;padding:7px 10px;background:#f5f5f5;border-top:1px solid #ddd;font:12px/1.4 Arial,sans-serif;color:#555}}
+pre{overflow-x:auto;max-width:100%;padding:16px 18px;border:1px solid #dedfe1;border-radius:8px;background:#f6f6f6;font:14px/1.55 ui-monospace,SFMono-Regular,Consolas,monospace;white-space:pre}
+code{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:.92em}
+a:focus-visible{outline:2px solid #0a66c2;outline-offset:3px}
+.article-figure img{max-width:100%;height:auto;display:block;vertical-align:middle}
+.article-figure a{display:block}
+.table-wrap{max-width:100%;overflow-x:auto}
+.table-wrap table{width:100%;min-width:610px}
+.editor-note{background:#f5f5f4;border:1px solid #d9dbdc;padding:12px 16px;border-radius:8px;font-size:14px;color:#454545}
+@media(max-width:680px){.figure-scroll img{min-width:620px}.cover-figure img{min-width:0}.figure-scroll{overflow-x:auto}.table-wrap{overflow-x:auto}pre{font-size:13px}.article-figure figcaption{font-size:14px}}
+@font-face{font-family:Inter;src:url(images/inter.woff2) format('woff2');font-weight:100 900;font-display:swap}
+:root{--link:#171717}body{overflow-wrap:anywhere}pre{overflow-wrap:normal}header a{color:#151619}.stage{font-weight:650}.article-figure img{width:100%}figure.cover-figure figcaption{display:none}.download{background:#151619;color:#fff!important;display:inline-block;padding:10px 16px;border-radius:6px;text-decoration:none}.download:hover{text-decoration:underline}p{max-width:78ch}h1,h2{text-wrap:balance}a:focus-visible{outline:2px solid black}.figure-scroll img{height:auto} @media(max-width:680px){.stage{font-size:11px}.brand img{width:112px}main{max-width:100vw}header{gap:8px}} </style></head><body><a class="skip" href="#article">Skip to article</a><main><header><a class="brand" href="https://openvts.io/"><img alt="Open VTS" width="334" height="79" src="images/open-vts-wordmark.png"></a><a class="stage" href="../../">Technical articles</a></header><article id="article"><h1 id="tcp-vs-udp-in-gps-tracking-choosing-the-right-communication-architecture">TCP
+vs UDP in GPS Tracking: Choosing the Right Communication
+Architecture</h1>
+<p class="byline">By <strong>Open VTS</strong> · Infrastructure &amp; fleet technology · <time datetime="2026-12-31">December 31, 2026</time></p>
+<figure class="article-figure cover-figure" id="figure-01"><img src="images/tcp-vs-udp-gps-tracking.jpg" alt="Open VTS editorial cover: TCP vs UDP in GPS Tracking — choosing the right communication architecture." width="1600" height="900" loading="eager" fetchpriority="high" decoding="async"><figcaption>Original editorial artwork for the transport architecture guide; not measured product performance.</figcaption></figure><p>A dispatcher sees a van on the wrong street. The fleet operator wants to switch its trackers from TCP to UDP to speed up the map. Before changing a single device, ask where the delay started. Did the tracker wait to send a fix, did the network hold up delivery, or did the server put a fresh report behind a backlog?</p><p>Follow one observation from the tracker to the screen. Then use the <a href="#toolkit">downloadable transport lab</a> to see how message framing, recovery rules and missing records change what a tracking service can show.</p><p><strong>Evidence note:</strong> Open VTS is the affiliated publisher
+and provides self-hosted GPS tracking software. The included Python lab
+ran against local IPv4 loopback sockets only, using fictional messages.
+The loss/recovery timeline and traffic calculations are deterministic
+examples, not production measurements or an implementation of TCP. No
+Open VTS or competing tracking deployment, real customer device or
+mobile network was benchmarked.</p>
+<h2 id="quick-answer-is-tcp-or-udp-better-for-gps-tracking">Quick
+answer: Is TCP or UDP better for GPS tracking?</h2>
+<p>Start with <strong>TCP (Transmission Control Protocol)</strong> when the device supports it and the application needs an ordered stream of bytes. Choose <strong>UDP (User Datagram Protocol)</strong> when the tracker and server support independent datagrams and you can tolerate missing updates or recover them at the application layer. For either transport, verify how the device learns that the service accepted a report.</p>
+<p>TCP provides transport-level reliability during an established
+connection, but cannot guarantee that a GPS record has reached a
+database or that the vehicle's current position is accurate. UDP sends
+independent datagrams without built-in delivery, ordering or
+retransmission guarantees. A UDP-based device protocol may add its own
+acknowledgment, retries and ordering rules.</p>
+<p>For a commercial GPS tracking platform, make the decision in this
+order: verify device and listener compatibility, define which
+observations and commands must be preserved, establish end-to-end
+acceptance and security requirements, then measure performance and cost.
+A mixed fleet may need both transports.</p>
+<nav class="toc" aria-label="Article contents"><strong>In this guide</strong><ol type="1">
+<li><a href="#architecture">Understand the communication
+architecture</a></li>
+<li><a href="#comparison">Compare TCP and UDP at the transport
+layer</a></li>
+<li><a href="#socket-lab">See the difference with a local socket
+lab</a></li>
+<li><a href="#acknowledgments">Understand acknowledgments and
+acceptance</a></li>
+<li><a href="#loss-recovery">Model loss, reordering and
+recovery</a></li>
+<li><a href="#overhead">Calculate network overhead honestly</a></li>
+<li><a href="#mobile-network">Account for mobile network
+behavior</a></li>
+<li><a href="#data">Design for current location and historical
+correctness</a></li>
+<li><a href="#listener">Design a secure, operable listener
+architecture</a></li>
+<li><a href="#decision">Choose the right transport for the
+fleet</a></li>
+<li><a href="#tests">Validate the decision with real acceptance
+tests</a></li>
+<li><a href="#open-vts">Apply the framework to Open VTS</a></li>
+<li><a href="#faq">Frequently asked questions</a></li>
+<li><a href="#toolkit">Download the transport evaluation
+toolkit</a></li>
+</ol>
+</nav><p><a id="architecture"></a></p>
+<h2 id="1-understand-the-communication-architecture">1. Understand the
+communication architecture</h2>
+<p>A GPS tracking system has at least three distinct contracts. The
+receiver and device firmware produce observations. A transport protocol
+moves bytes or datagrams across a network. The tracker-specific
+application protocol defines what those bytes mean, how the server
+recognizes a device, and which messages or responses are valid.</p>
+<p>The <a href="https://openvts.io/resources/blog/gps-tracking-server">Open VTS
+GPS tracking server guide</a> explains that a complete server must
+separate transport, message decoding, normalization and persistence.
+Changing the transport does not automatically change the meaning of a
+device's messages or make an unsupported decoder compatible.</p>
+<figure class="article-figure" id="figure-02"><div class="figure-scroll" tabindex="0" aria-label="Diagram; scroll horizontally to read labels"><img src="images/02-communication-architecture.jpg" alt="GPS receiver and tracker firmware produce observations, TCP or UDP transports the application message, a compatible listener decodes it, and the fleet service processes and displays authorized data." width="1200" height="1010" loading="lazy" decoding="async"></div><figcaption>Figure 1. Reference communication path. The transport moves data;
+the device protocol defines the message and response contract; the fleet
+application determines its operational meaning.</figcaption></figure><div class="table-wrap" role="region" aria-label="Article comparison table" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th scope="col">Layer</th>
+<th scope="col">Its responsibility</th>
+<th scope="col">Examples of what to verify</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Observation</td>
+<td>Location, speed, event and sensor measurement</td>
+<td>Fix validity, event time, firmware and sensor configuration</td>
+</tr>
+<tr class="even">
+<td>Device application protocol</td>
+<td>Format and exchange rules</td>
+<td>Login, device identity, framing, payload, application ACK and
+command responses</td>
+</tr>
+<tr class="odd">
+<td>Transport</td>
+<td>Movement of data between endpoints</td>
+<td>TCP stream or UDP datagrams, connection behavior, loss and flow
+control</td>
+</tr>
+<tr class="even">
+<td>Server ingestion</td>
+<td>Validation, authorization and acceptance</td>
+<td>Correct protocol handler, bounded buffers, required durability</td>
+</tr>
+<tr class="odd">
+<td>Fleet application</td>
+<td>Business outcome</td>
+<td>Latest state, chronological history, alerts, reports and customer
+access</td>
+</tr>
+</tbody>
+</table>
+</div><p>A tracker can successfully establish a TCP connection without sending
+a recognizable login message. It can send a UDP datagram to an open port
+that does not have the correct UDP decoder registered. A decoded
+position can be syntactically valid but associated with the wrong
+customer. Each of these is a different failure.</p>
+<p>A complete configuration therefore includes the exact device model
+and firmware, protocol variant, destination address, transport,
+destination port, device enrollment and expected acknowledgment/command
+behavior. Port numbers alone cannot identify a device protocol.</p>
+<p><a id="comparison"></a></p>
+<h2 id="2-compare-tcp-and-udp-at-the-transport-layer">2. Compare TCP and
+UDP at the transport layer</h2>
+<p>TCP stands for Transmission Control Protocol. UDP stands for User
+Datagram Protocol. Both commonly operate over Internet Protocol (IP),
+but they provide different abstractions to applications.</p>
+<p>The NASA
+contractor report on aeronautical applications of TCP/IP describes
+TCP's ordered stream, sequence numbers, acknowledgments, flow control
+and the distinction between receipt by the transport and receipt by the
+user application. Open VTS's server guide <a href="https://openvts.io/resources/blog/gps-tracking-server">S1</a>
+contrasts that stream with UDP's minimal datagram service.</p>
+<h3 id="tcp-ordered-byte-stream-communication">TCP: ordered byte-stream
+communication</h3>
+<p>TCP maintains connection state at the communicating endpoints. A
+typical new connection begins with a transport handshake. Once
+established, both directions can exchange bytes. The receiving TCP
+implementation uses sequence numbers to deliver data in byte order,
+manages receive-window flow control, and the sender retransmits missing
+data as necessary while the connection remains viable.</p>
+<p>The application receives a stream of bytes, not necessarily the same
+message or chunk boundaries used by the sender. Its protocol decoder
+must assemble complete messages independently.</p>
+<p>TCP's reliability is conditional: connections can time out, reset or
+fail. TCP cannot confirm that an application has validated, processed or
+durably stored a record. It cannot recreate data that a tracker failed
+to persist before a power loss or failed to replay after
+reconnecting.</p>
+<h3 id="udp-message-oriented-communication">UDP: message-oriented
+communication</h3>
+<p>UDP operates with independently addressed datagrams and no TCP-style
+connection establishment. A received datagram retains its boundary at
+the normal application socket interface, provided the message fits the
+receive buffer. Datagrams may be lost, repeated or delivered in a
+different order; UDP itself does not repair those conditions.</p>
+<p>UDP does not provide TCP's congestion-control or flow-control
+machinery. A device protocol that requires reliable reporting over UDP
+needs an explicit application-level mechanism, including appropriate
+pacing, bounded retry behavior and fault handling. The U.S.
+Department of Energy transport-protocol research topic discusses
+reliable transports, loss recovery and congestion feedback. It provides
+useful conceptual context, not a recommendation for a particular tracker
+design.</p>
+<figure class="article-figure" id="figure-03"><div class="figure-scroll" tabindex="0" aria-label="Diagram; scroll horizontally to read labels"><img src="images/03-transport-semantics.jpg" alt="TCP presents an ordered byte stream after a connection; UDP presents independent datagrams without a TCP-style connection, ordering or retransmission guarantee." width="1200" height="955" loading="lazy" decoding="async"></div><figcaption>Figure 2. Conceptual transport comparison. Neither socket
+behavior alone proves application-level acceptance or
+durability.</figcaption></figure><div class="table-wrap" role="region" aria-label="Article comparison table" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th scope="col">Dimension</th>
+<th scope="col">TCP</th>
+<th scope="col">UDP</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Network abstraction</td>
+<td>Connection-oriented ordered bytes</td>
+<td>Connectionless datagrams</td>
+</tr>
+<tr class="even">
+<td>Application message boundaries</td>
+<td>Must be reconstructed from protocol framing</td>
+<td>Datagram boundaries retained on successful full receive</td>
+</tr>
+<tr class="odd">
+<td>Loss behavior</td>
+<td>Retransmission within a viable connection; failure still
+possible</td>
+<td>No built-in resend or delivery confirmation</td>
+</tr>
+<tr class="even">
+<td>Order and duplicates</td>
+<td>Ordered bytes with transport-level duplicate handling</td>
+<td>Application must handle any out-of-order or repeated datagrams</td>
+</tr>
+<tr class="odd">
+<td>Congestion and flow control</td>
+<td>Built into TCP</td>
+<td>Must account for these at the application/protocol level</td>
+</tr>
+<tr class="even">
+<td>State requirements</td>
+<td>Per-connection transport state and buffers</td>
+<td>No TCP connection state, but device/application state and network
+mappings may still exist</td>
+</tr>
+<tr class="odd">
+<td>Bidirectional operation</td>
+<td>Full-duplex stream during connection</td>
+<td>Datagrams can travel in either direction if endpoint mapping and
+network policy allow</td>
+</tr>
+<tr class="even">
+<td>Encryption and authentication</td>
+<td>Not provided by plain TCP</td>
+<td>Not provided by plain UDP</td>
+</tr>
+<tr class="odd">
+<td>Suitability</td>
+<td>Reliable supported stream protocols</td>
+<td>Supported datagram protocols with explicit freshness and reliability
+choices</td>
+</tr>
+</tbody>
+</table>
+</div><p>Notice that the comparison is about transport guarantees. It does not
+claim that TCP guarantees every GPS record or that UDP always produces
+lower latency.</p>
+<h3 id="why-order-can-affect-live-tracking">Why order can affect live
+tracking</h3>
+<p>If some earlier TCP bytes are missing, later bytes received for that
+ordered stream may not be available to the application until the gap is
+repaired. This is commonly called transport head-of-line blocking. It
+protects byte order, but can delay an otherwise newer telemetry
+message.</p>
+<p>UDP can allow a later independent datagram to reach the application
+even when an earlier one is missing. The trade-off is that the
+application must decide whether the missing observation is expendable,
+whether it should be retried, and how it should affect the historical
+record.</p>
+<p>A transport is helpful only when the behavior matches the data
+contract.</p>
+<p><a id="socket-lab"></a></p>
+<h2 id="3-see-the-difference-with-a-local-socket-lab">3. See the
+difference with a local socket lab</h2>
+<p>To demonstrate the transport abstractions rather than merely describe
+them, the companion toolkit contains a small Python experiment. It uses
+only the local IPv4 loopback address, creates ephemeral socket ports and
+transmits two short fictional payloads: GPS-A and GPS-B. It stops after
+a fixed number of messages, has a two-second timeout and does not access
+an external endpoint.</p>
+<p>For TCP, each five-byte message has a fictional two-byte length
+prefix. Both frames are concatenated and sent as a 14-byte stream. The
+receiver deliberately collects three bytes followed by eleven bytes
+using read groups of known lengths. That forces the first group to end
+inside a frame even if the underlying network stack has delivered more
+data.</p>
+<p>For UDP, the two five-byte payloads are sent as separate datagrams.
+The receiver uses a buffer large enough to capture each complete
+datagram.</p>
+<pre class="python"><code># TCP: application-defined framing, not an actual tracker protocol.
+frames = b"".join(
+    struct.pack("&gt;H", len(p)) + p
+    for p in (b"GPS-A", b"GPS-B")
+)
+
+# The lab deliberately groups reads as 3 then 11 bytes.
+# A real listener must handle any valid subdivision.
+first = recv_exact(server_socket, 3)
+rest = recv_exact(server_socket, len(frames) - 3)
+messages = decode_frames(first + rest)</code></pre>
+<p>The illustrated fragment is part of the companion experiment; use the
+complete script to reproduce it. The actual loopback result was:</p>
+<div class="table-wrap" role="region" aria-label="Article comparison table" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th scope="col">Transport</th>
+<th style="text-align: right;" scope="col">Sent application bytes</th>
+<th scope="col">Received groups</th>
+<th scope="col">Decoded messages</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>TCP</td>
+<td style="text-align: right;">14, including two length prefixes</td>
+<td>3 bytes + 11 bytes</td>
+<td>GPS-A, GPS-B</td>
+</tr>
+<tr class="even">
+<td>UDP</td>
+<td style="text-align: right;">10, excluding IP/UDP headers</td>
+<td>5 bytes; 5 bytes</td>
+<td>GPS-A, GPS-B</td>
+</tr>
+</tbody>
+</table>
+</div><figure class="article-figure" id="figure-04"><div class="figure-scroll" tabindex="0" aria-label="Diagram; scroll horizontally to read labels"><img src="images/04-loopback-framing.jpg" alt="Actual local socket demonstration: TCP uses two length-prefixed seven-byte messages; reads collect three bytes then eleven bytes, and framing recovers both messages. UDP delivers two five-byte datagrams separately." width="1200" height="1000" loading="lazy" decoding="async"></div><figcaption>Figure 3. Executed local example. TCP read grouping is
+deliberate, not measured network segmentation. Both payload contents
+were recovered; no latency, loss or throughput test occurred.</figcaption></figure><p>A TCP listener should not assume that one call to receive data
+returns one complete GPS message. A single read can contain only part of
+a message or several messages. A production framing design must follow
+the specific protocol, impose defensible length limits and handle
+incomplete messages, timeouts and malformed input.</p>
+<p>For UDP, a datagram might contain multiple observations or multiple
+application objects according to the protocol. Its boundary does not
+establish the number of logical GPS records. If the receiver's datagram
+buffer is too small, the packet can be truncated or rejected according
+to the socket API. Always enforce the documented message-size and
+validation rules.</p>
+<p>The lab uses Python 3.12.16 on Linux x86_64. The two messages are
+fictional, and the code does not implement a GPS vendor protocol, a
+scalable listener or a hardened cryptographic system. The experiment
+verifies semantics, not relative performance. It is intentionally much
+smaller than a true fleet benchmark.</p>
+<p><a id="acknowledgments"></a></p>
+<h2 id="4-understand-acknowledgments-and-acceptance">4. Understand
+acknowledgments and acceptance</h2>
+<p>One of the most consequential architecture decisions in GPS tracking
+is the meaning of acknowledgment. Three acknowledgments can describe
+entirely different outcomes:</p>
+<ul>
+<li>A TCP ACK acknowledges transport bytes.</li>
+<li>A device protocol ACK reports an application-defined outcome to the
+tracker.</li>
+<li>A durable acceptance confirmation means the record has crossed a
+specific recoverable storage boundary.</li>
+</ul>
+<p>They might occur in the same successful transaction, but are not
+interchangeable.</p>
+<figure class="article-figure" id="figure-05"><div class="figure-scroll" tabindex="0" aria-label="Diagram; scroll horizontally to read labels"><img src="images/05-acknowledgment-boundaries.jpg" alt="Acknowledgment boundaries: receiving TCP bytes, validating the device message, durably accepting the event, and exposing an authorized view. Each boundary has different evidence." width="1200" height="995" loading="lazy" decoding="async"></div><figcaption>Figure 4. In a commercial tracking architecture, distinguish
+transport receipt, application validation and durability before you
+define what an acknowledgment promises.</figcaption></figure><p>The NASA
+TCP/IP report explicitly separates transport acknowledgment from
+delivery to the application. Likewise, the <a href="https://openvts.io/resources/blog/gps-tracking-server">Open VTS
+GPS server article</a> discusses acknowledgment points after decoding,
+database commitment or durable queuing, and the corresponding
+trade-offs.</p>
+<p>Consider a tracker that retains unacknowledged observations in local
+storage. If it receives the application ACK, it may delete the
+corresponding observation, depending on its documented firmware and
+configuration. If the platform acknowledges the record before it has
+recoverable ownership, a server crash can produce a silent loss even
+when TCP worked correctly.</p>
+<p>The inverse failure is also possible. The server durably accepts the
+observation, but the device never receives the application ACK. It
+retransmits the same logical record, creating a duplicate delivery
+attempt. The receiving application should reconcile that retry
+idempotently rather than create an extra journey, an extra alarm, or an
+incorrect report.</p>
+<h3 id="define-the-acceptance-point">Define the acceptance point</h3>
+<div class="table-wrap" role="region" aria-label="Article comparison table" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th scope="col">Candidate ACK point</th>
+<th scope="col">Possible benefit</th>
+<th scope="col">Failure risk to test</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>After syntactic validation</td>
+<td>Quick response to device</td>
+<td>Valid observation can vanish on a process crash before durable
+acceptance</td>
+</tr>
+<tr class="even">
+<td>After durable ingress queue</td>
+<td>Decouples device exchange from downstream history processing</td>
+<td>Queue durability, capacity and recovery must match the acceptance
+promise</td>
+</tr>
+<tr class="odd">
+<td>After durable database commit</td>
+<td>Direct persistence boundary</td>
+<td>Commit latency, timeout and lost-ACK retry behavior</td>
+</tr>
+<tr class="even">
+<td>After final user-visible update</td>
+<td>Stronger visibility confirmation if defined and supported</td>
+<td>Couples device to downstream processing and may violate tracker
+timing contract</td>
+</tr>
+</tbody>
+</table>
+</div><p>These are design alternatives, not instructions to redefine
+manufacturer ACK messages. Confirm the device's exact rules, response
+deadlines and expected ACK content. If the device cannot support a
+desired acceptance strategy, choose another supported integration design
+rather than pretending that a custom response is compatible.</p>
+<p>In either transport, give high-value telemetry a stable logical event
+identity where feasible. Handle retry, lost acknowledgments, sequence
+wrap, disconnection and replay explicitly. If a tracker does not supply
+a reliable unique event identity, the application cannot simply promise
+exactly-once outcomes: it needs a documented, version-specific
+reconciliation strategy and tests of ambiguity.</p>
+<p><a id="loss-recovery"></a></p>
+<h2 id="5-model-loss-reordering-and-recovery">5. Model loss, reordering
+and recovery</h2>
+<p>Imagine a moving vehicle producing one observation every ten seconds.
+Five fictional observations are generated at t=0, 10, 20, 30 and 40
+seconds, with sequence values 1 through 5. Each ordinary first delivery
+is assigned a one-second transit delay. Observation 2 is initially
+missing and a successful later arrival is assigned at t=36.</p>
+<p>We compare three simplified policies using the same generated
+observations. The retry arrival is deliberately assigned; it is not a
+prediction of any TCP algorithm or UDP timeout.</p>
+<ul>
+<li><strong>Ordered gate:</strong> later logical records are held until
+all earlier sequence values are available. This illustrates the
+byte-order consequence of a missing earlier TCP range when complete
+records occupy ordered ranges of a single stream.</li>
+<li><strong>UDP without retry:</strong> the application independently
+accepts arrived observations; the initially missing observation is not
+recovered.</li>
+<li><strong>UDP with selective retry:</strong> later observations are
+accepted without waiting; the missing observation is delivered at the
+same assigned recovery time, and can be added to history.</li>
+</ul>
+<div class="table-wrap" role="region" aria-label="Article comparison table" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th style="text-align: right;" scope="col">Observation</th>
+<th style="text-align: right;" scope="col">Generated at</th>
+<th scope="col">Assigned first arrival or recovery</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: right;">1</td>
+<td style="text-align: right;">0 s</td>
+<td>1 s</td>
+</tr>
+<tr class="even">
+<td style="text-align: right;">2</td>
+<td style="text-align: right;">10 s</td>
+<td>First attempt missing; recovery 36 s if enabled</td>
+</tr>
+<tr class="odd">
+<td style="text-align: right;">3</td>
+<td style="text-align: right;">20 s</td>
+<td>21 s</td>
+</tr>
+<tr class="even">
+<td style="text-align: right;">4</td>
+<td style="text-align: right;">30 s</td>
+<td>31 s</td>
+</tr>
+<tr class="odd">
+<td style="text-align: right;">5</td>
+<td style="text-align: right;">40 s</td>
+<td>41 s</td>
+</tr>
+</tbody>
+</table>
+</div><p>The model never sends network traffic during these virtual-time
+calculations. It does not emulate TCP retransmission timers, congestion
+windows, Nagle behavior, transport buffers, reassembly, TCP segment
+boundaries, carrier behavior or a real UDP reliability implementation.
+It simply applies three delivery policies to a fixed fictional
+trace.</p>
+<figure class="article-figure" id="figure-06"><div class="figure-scroll" tabindex="0" aria-label="Diagram; scroll horizontally to read labels"><img src="images/06-loss-recovery.jpg" alt="Virtual timeline comparing ordered delivery, UDP without retry, and UDP with selective retry. Record 2 recovers at 36 seconds for recovering policies; records 3 and 4 wait behind the gap in the ordered model but arrive independently in UDP." width="1200" height="1070" loading="lazy" decoding="async"></div><figcaption>Figure 5. Deterministic model using assigned arrival times. Not
+measured TCP or UDP latency. The UDP no-retry policy does not recover
+observation 2.</figcaption></figure><p>The executed model produces the following output.</p>
+<div class="table-wrap" role="region" aria-label="Article comparison table" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th scope="col">Policy</th>
+<th scope="col">Logical delivery order</th>
+<th style="text-align: right;" scope="col">Unique observations by t=41 s</th>
+<th style="text-align: right;" scope="col">Application delivery time of observation
+3</th>
+<th style="text-align: right;" scope="col">Longest delay among delivered
+observations</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Ordered gate</td>
+<td>1, 2, 3, 4, 5</td>
+<td style="text-align: right;">5/5</td>
+<td style="text-align: right;">36 s</td>
+<td style="text-align: right;">26 s</td>
+</tr>
+<tr class="even">
+<td>UDP without retry</td>
+<td>1, 3, 4, 5</td>
+<td style="text-align: right;">4/5</td>
+<td style="text-align: right;">21 s</td>
+<td style="text-align: right;">1 s</td>
+</tr>
+<tr class="odd">
+<td>UDP with selective retry</td>
+<td>1, 3, 4, 2, 5</td>
+<td style="text-align: right;">5/5</td>
+<td style="text-align: right;">21 s</td>
+<td style="text-align: right;">26 s</td>
+</tr>
+</tbody>
+</table>
+</div><p>The no-retry policy looks fastest if you examine only the delivered
+observations. It also loses one fifth of this tiny fictional history. It
+is not a valid comparison to celebrate the 1-second maximum delay while
+ignoring the missing record. This is an intentionally constructed case
+with one missing observation out of five, not a measured or typical loss
+rate.</p>
+<p>The selective-retry example recovers the complete history while
+allowing observation 3 to enter the application earlier than the ordered
+gate. But this assumes a working selective-retry protocol, bounded
+buffering, successful recovery at the assigned time and correct
+application reconciliation. UDP alone provides none of those
+properties.</p>
+<p>In the selective-retry policy, when observation 2 arrives at t=36,
+observation 4 is already the latest accepted position. The toy
+current-state rule keeps sequence 4 as the latest and still adds
+observation 2 to history. At the end, all three policies have sequence 5
+as their latest. The real-world rules for newer and older data must
+include a valid source timestamp, sequence semantics, identity and
+position validity, not merely the largest sequence number.</p>
+<p>The <a href="tools/results/delivery-trace.csv">model trace CSV</a>
+contains every modeled application delivery, generated time, delay,
+current-state sequence and cumulative unique history count. The <a href="tools/results/summary.json">summary JSON</a> preserves the actual
+calculated outcomes from this run.</p>
+<p><a id="overhead"></a></p>
+<h2 id="6-calculate-network-overhead-honestly">6. Calculate network
+overhead honestly</h2>
+<p>UDP has an eight-byte header. A basic TCP header is at least 20
+bytes. A basic IPv4 header is at least 20 bytes. The NASA
+technical paper on real-time communication with the Linux network
+stack discusses these sizes, path maximum transmission unit (MTU),
+TCP segmentation, and UDP fragmentation and loss considerations.</p>
+<p>Headers matter for small, frequent reports, but they are only one
+element of a real data-consumption calculation.</p>
+<h3 id="a-transparent-forward-traffic-example">A transparent
+forward-traffic example</h3>
+<p>Assume a location-only fleet of 1,000 devices, each producing a
+100-byte application report every 10 seconds for a full 24-hour
+period.</p>
+<p>For this narrow estimate, assume one report per TCP segment or UDP
+datagram, basic IPv4 and transport headers with no options, an already
+available TCP connection, and no retransmissions or reverse-direction
+traffic.</p>
+<div class="table-wrap" role="region" aria-label="Article comparison table" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th scope="col">Component</th>
+<th style="text-align: right;" scope="col">TCP</th>
+<th style="text-align: right;" scope="col">UDP</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Application report</td>
+<td style="text-align: right;">100 B</td>
+<td style="text-align: right;">100 B</td>
+</tr>
+<tr class="even">
+<td>Basic transport header</td>
+<td style="text-align: right;">20 B</td>
+<td style="text-align: right;">8 B</td>
+</tr>
+<tr class="odd">
+<td>Basic IPv4 header</td>
+<td style="text-align: right;">20 B</td>
+<td style="text-align: right;">20 B</td>
+</tr>
+<tr class="even">
+<td>Forward IP bytes per report</td>
+<td style="text-align: right;">140 B</td>
+<td style="text-align: right;">128 B</td>
+</tr>
+</tbody>
+</table>
+</div><figure class="article-figure" id="figure-07"><div class="figure-scroll" tabindex="0" aria-label="Diagram; scroll horizontally to read labels"><img src="images/07-header-overhead.jpg" alt="Header model showing a 100-byte application payload with 20-byte basic IPv4 headers, and a 20-byte TCP versus 8-byte UDP header, making 140 versus 128 forward IP bytes." width="1200" height="880" loading="lazy" decoding="async"></div><figcaption>Figure 6. Basic IPv4 forward-byte calculation. The bars represent
+the stated component lengths; no ACK, session, retransmission, security
+or link-layer overhead is included.</figcaption></figure><pre class="text"><code>Reports/day = 1,000 × (86,400 / 10)
+            = 8,640,000
+
+TCP forward bytes/day = 8,640,000 × 140
+                      = 1,209,600,000 bytes
+
+UDP forward bytes/day = 8,640,000 × 128
+                      = 1,105,920,000 bytes</code></pre>
+<p>The forward-only difference is <strong>103,680,000 bytes per
+day</strong>, or 103.68 MB in decimal units. Under these assumptions,
+the UDP total is about 8.57% smaller than the TCP total. The code
+reproduces the byte counts exactly.</p>
+<p>This is not an estimate of the devices' actual billed data or a
+promise of an 8.57% reduction in SIM costs.</p>
+<h3 id="what-the-model-excludes">What the model excludes</h3>
+<ul>
+<li>TCP handshake, connection teardown, options, retransmissions,
+acknowledgments and any keepalive or application heartbeat traffic.</li>
+<li>UDP application acknowledgment, duplicate attempts, reliability
+headers, retry and pacing mechanisms.</li>
+<li>Application login, device commands, security handshakes, certificate
+exchange and record expansion.</li>
+<li>IPv6 or tunneling headers, link-layer framing, cellular signaling,
+carrier accounting and retransmission at other layers.</li>
+<li>Application batching and transport segmentation. TCP may combine or
+split application messages; UDP payload shape follows the sending
+protocol.</li>
+</ul>
+<p>A tracker that sends one small sample per packet is different from
+one uploading a batch of historical observations. A TCP connection
+reused over thousands of reports has different setup costs from
+establishing a fresh connection for every report. Similarly, a UDP
+application that acknowledges and retries every observation can add
+significant reverse and repeat traffic.</p>
+<p>Measure actual application byte counts, network traffic and the
+carrier's relevant accounting method over representative operating
+intervals. Do not compare one protocol's forward-only bytes against
+another protocol's total bidirectional bytes.</p>
+<h3 id="avoid-oversize-datagrams">Avoid oversize datagrams</h3>
+<p>The path MTU describes the maximum IP packet size that can traverse
+the path without fragmentation. With a hypothetical IPv4 path MTU of
+1,500 bytes and no IPv4 options, the simple UDP payload budget is 1,472
+bytes: 1,500 minus 20 for IP and 8 for UDP. The corresponding basic TCP
+segment payload budget before options is 1,460 bytes.</p>
+<p>These are calculations for stated assumptions, not a universal safe
+payload size. Real paths may be smaller, IPv6 and encapsulation change
+the calculation, and security overhead may further reduce available
+application payload. The NASA Linux paper S4
+describes how path-MTU discovery and segmentation affect both protocols.
+Use the actual firmware's documented payload constraints and verify
+overflow/truncation handling; don't arbitrarily change network-stack
+settings to evade sizes.</p>
+<p><a id="mobile-network"></a></p>
+<h2 id="7-account-for-mobile-network-behavior">7. Account for mobile
+network behavior</h2>
+<p>A tracking device changes cellular coverage, enters underground
+parking, sits stationary for long periods and resumes reporting after
+outages. A transport that works on an office LAN can behave differently
+when connected through a mobile carrier's infrastructure.</p>
+<h3 id="persistent-tcp-sessions">Persistent TCP sessions</h3>
+<p>A persistent connection can amortize transport setup and support
+bidirectional exchanges. But a connection established minutes ago does
+not prove that the current path is alive. If a device or intervening
+network silently loses connectivity, the application needs a defined way
+to detect stale state and reconnect according to device behavior.</p>
+<p>Keepalive or application heartbeat policies should be based on the
+actual network, battery and command responsiveness requirements. Setting
+a very short interval can increase traffic, server work and device power
+use. Setting a very long interval can delay fault detection. There is no
+universal best value.</p>
+<p>Do not infer device health from socket count alone. A device may be
+connected but have no valid current position. A disconnected device may
+have buffered history for later transmission. Track the last accepted
+valid data, the last observed activity, connection state and the
+relevant stale-data policy separately.</p>
+<h3 id="udp-endpoint-changes-and-network-mappings">UDP endpoint changes
+and network mappings</h3>
+<p>UDP is connectionless at the transport layer, but networks may
+maintain time-limited state that permits replies. Network address
+translation (NAT) can change the apparent source address or port across
+reattachment. Device-facing command delivery and acknowledgment may
+depend on the current mapping and the tracker being reachable.</p>
+<p>The NIST
+Guidelines on Firewalls and Firewall Policy describe how stateful
+devices track TCP connections and use time-limited address/port state
+for connectionless traffic. Treat the actual carrier mapping behavior as
+something to test, not as a fixed universal timeout.</p>
+<figure class="article-figure" id="figure-08"><div class="figure-scroll" tabindex="0" aria-label="Diagram; scroll horizontally to read labels"><img src="images/08-mobile-recovery.jpg" alt="Example mobile path lifecycle: reporting, coverage interruption and device buffering, reattachment with possible endpoint mapping change, then controlled replay and fresh live reporting." width="1200" height="1010" loading="lazy" decoding="async"></div><figcaption>Figure 7. Conceptual mobile reconnection lifecycle. Buffering and
+response behavior are firmware-specific; no transport can transmit
+through an unavailable network path.</figcaption></figure><p>Recover device identity through an authorized enrollment and
+application authentication strategy, not the remote IP address alone. A
+UDP endpoint can become stale or change; a TCP reconnect also creates a
+new connection identity. Preserve the logical relationship between a
+device, its current permitted vehicle assignment and its customer
+scope.</p>
+<h3 id="battery-and-bandwidth-trade-offs">Battery and bandwidth
+trade-offs</h3>
+<p>UDP may allow a device to avoid some TCP setup or
+connection-maintenance activity. But actual battery consumption depends
+on the modem, radio state, coverage, report size, network registration,
+wake period, security overhead, acknowledgments, retransmissions and
+firmware implementation.</p>
+<p>A poorly designed retry strategy may cause extra transmissions. A
+persistent TCP connection may be efficient when reports are frequent, or
+unsuitable for a particular sleeping device. Compare the same device,
+firmware, reporting policy and service requirements using representative
+real measurements. Do not infer battery life from protocol header sizes
+alone.</p>
+<p><a id="data"></a></p>
+<h2 id="8-design-for-current-location-and-historical-correctness">8.
+Design for current location and historical correctness</h2>
+<p>A vehicle position is an observation with an original event time.
+Server receipt time records when it arrived. Those are different
+concepts.</p>
+<p>When a device resumes network access after an outage, it may send new
+positions alongside older buffered observations. When a record arrives
+late, a fleet platform needs to decide whether it should supplement
+history, refresh current state, trigger a historical event calculation
+or be rejected/quarantined. The answer depends on the source data
+contract and intended business workflow.</p>
+<p>The toy timeline in Section 5 demonstrates a minimal version of this
+distinction. Observation 4 arrived at t=31, and the recovered
+observation 2 arrived at t=36. Current state remains observation 4,
+while observation 2 fills the gap in history.</p>
+<figure class="article-figure" id="figure-09"><div class="figure-scroll" tabindex="0" aria-label="Diagram; scroll horizontally to read labels"><img src="images/09-latest-vs-history.jpg" alt="A late recovered observation is inserted into chronological history without replacing the newer valid latest observation; history identity and current state are separate." width="1200" height="940" loading="lazy" decoding="async"></div><figcaption>Figure 8. Policy example from the deterministic selective-retry
+trace: sequence 2 completes history while latest sequence 4 remains
+unchanged. Real current-state logic also requires valid timestamps and
+source-specific ordering.</figcaption></figure><p>A design should explicitly establish:</p>
+<ol type="1">
+<li><strong>Device and assignment identity:</strong> use trusted
+enrollment and relevant assignment history; reject or quarantine
+unrecognized inputs.</li>
+<li><strong>Event identity:</strong> document stable keys, device
+reset/sequence wrap and ambiguity handling.</li>
+<li><strong>Time and quality:</strong> preserve received time and
+original source time; evaluate clock validity, fix status and unexpected
+future dates.</li>
+<li><strong>Historical acceptance:</strong> decide which valid late
+observations are required in chronological history, including the
+allowed retention or correction window.</li>
+<li><strong>Latest-state update:</strong> update only when the candidate
+meets the documented validity and ordering rule. Preserve last-known
+state with a visible freshness indication.</li>
+<li><strong>Event semantics:</strong> determine whether late or repeated
+observations should affect alerts, journey summaries or reports. Avoid
+duplicate side effects.</li>
+<li><strong>Acceptance and recovery:</strong> reconcile logical events
+at the defined durable boundary and test the consequences of connection
+loss after acknowledgment.</li>
+</ol>
+<p>The <a href="https://openvts.io/resources/blog/gps-tracking-server">Open VTS
+GPS tracking server guide</a> separates historical recording from
+current state and business rules. For that reason, optimizing the
+network path alone is not a complete solution for customer-visible
+tracking quality.</p>
+<p>A low-latency but incomplete stream may be acceptable for a
+specifically expendable live display update. It is not automatically
+acceptable for records relied upon for journeys, invoicing, audit
+evidence, safety-related notifications or customer contracts. Assign
+data importance before choosing to discard anything.</p>
+<p>For high-consequence workflows, a validated transport and reliable
+application/storage architecture are both essential. GPS-derived
+timestamps and fixes may be imperfect; cross-check meaningful source
+conditions rather than treating network delivery as proof of physical
+truth.</p>
+<p><a id="listener"></a></p>
+<h2 id="9-design-a-secure-operable-listener-architecture">9. Design a
+secure, operable listener architecture</h2>
+<p>A platform supporting mixed types of GPS devices may operate separate
+TCP and UDP listeners. Each receives traffic through an explicitly
+configured endpoint, validates the relevant protocol and normalizes
+accepted observations into a common internal contract.</p>
+<p>This is an architectural pattern, not a claim about how any
+particular installed release implements its services.</p>
+<figure class="article-figure" id="figure-10"><div class="figure-scroll" tabindex="0" aria-label="Diagram; scroll horizontally to read labels"><img src="images/10-dual-listener.jpg" alt="Separate TCP stream and UDP datagram listeners lead to compatible protocol handlers, authorized normalization and durable acceptance, followed by current state, history and authorized applications." width="1200" height="1070" loading="lazy" decoding="async"></div><figcaption>Figure 9. Conceptual dual-transport design. Each handler has
+different input semantics; shared application logic must preserve source
+identity, acceptance and data correctness.</figcaption></figure><p>The <a href="https://openvts.io/resources/documentation/devices-protocols/supported-devices-protocols-ports">Open
+VTS supported GPS devices and protocols documentation</a> explains that
+catalogue entries should be verified against exact models, firmware
+versions, listener transport and ports. It is not sufficient to switch a
+device from TCP to UDP merely because the new endpoint uses the same
+numeric port. Both the device's application protocol variant and
+receiving handler must support that combination.</p>
+<h3 id="network-controls-and-authentication">Network controls and
+authentication</h3>
+<p>Neither plain TCP nor plain UDP provides confidentiality or
+authenticates the communicating device. A checksum can detect some
+accidental transmission errors, but it is not cryptographic
+authentication.</p>
+<p>Transport Layer Security (TLS) can protect compatible stream-based
+communication, while Datagram Transport Layer Security (DTLS) is
+designed for datagram communication. The NIST
+glossary entry for authenticated protected channels describes both
+as examples when properly configured and authenticated. This does not
+mean a particular tracker supports either, that its device is mutually
+authenticated, or that encryption automatically establishes customer
+authorization. Confirm actual device and listener support, trust
+configuration, identity and key lifecycle.</p>
+<p>The NIST
+IoT device cybersecurity baseline distinguishes device
+identification, authorized configuration and protection capabilities. A
+reported identifier such as an IMEI is useful for enrollment, but
+possession of a string is not proof that the sender is authorized. A
+valid transport connection or matching UDP endpoint is not proof
+either.</p>
+<p>Follow the <a href="https://openvts.io/resources/documentation/getting-started/prepare-linux-server">Open
+VTS Linux server preparation guide</a> principle of exposing only the
+transport-specific ports required by enabled protocols. Restrict
+administrative access; keep database, cache and operational internals
+private. Apply appropriate authenticated ingress, bounded message sizes,
+timeouts, rate limits, least privilege and telemetry redaction in the
+environment you control.</p>
+<p>Where legacy firmware cannot support appropriate protection, assess
+network isolation, supported private connectivity, authenticated
+gateways or a hardware replacement with qualified security guidance. Do
+not equate a private APN or an HTTPS web dashboard with encryption and
+authentication of every raw tracker connection.</p>
+<h3 id="capacity-and-failure-isolation">Capacity and failure
+isolation</h3>
+<p>TCP generally requires per-connection transport state, descriptors
+and buffers. UDP avoids that TCP-specific state, but a serious
+datagram-based ingestion architecture can still need per-device
+identities, sequence tracking, replay windows, pending acknowledgments,
+authorization state and receive buffers.</p>
+<p>During overload, TCP can exert flow control or accumulate pending
+work, while UDP reception can suffer message loss when buffers are
+exceeded. Both can experience validation failures, database delays and
+queue growth at the application boundary.</p>
+<p>Monitor not just CPU and connections, but the offered and accepted
+logical record rates, per-protocol errors, incomplete frame rates,
+acknowledgment delays, socket receive errors, buffer/queue depth and
+age, storage acceptance, freshness and recovery. The <a href="https://openvts.io/resources/guides-and-e-books/open-vts-deployment-infrastructure-planning-guide">Open
+VTS Deployment &amp; Infrastructure Planning Guide</a> emphasizes
+traffic mix, retention, device connectivity, observability and recovery
+planning; choose metrics that are actually exposed by the deployed
+build.</p>
+<p><a id="decision"></a></p>
+<h2 id="10-choose-the-right-transport-for-the-fleet">10. Choose the
+right transport for the fleet</h2>
+<p>A useful decision starts from what the device and the business can
+support, not from a general preference for TCP or UDP. If the tracker
+supports only a stream-based application protocol, the choice is
+normally constrained. If the tracker and listener support both, compare
+them under the same expected service contract and real workload.</p>
+<figure class="article-figure" id="figure-11"><div class="figure-scroll" tabindex="0" aria-label="Diagram; scroll horizontally to read labels"><img src="images/11-transport-decision.jpg" alt="Decision flow: check exact device and firmware transport support; define critical history and command requirements; assess application acknowledgment, security and recovery; then test capacity and cost." width="1200" height="1040" loading="lazy" decoding="async"></div><figcaption>Figure 10. Decision rubric. Compatible transport, required
+reliability, secure authorization and repeatable qualification are
+mandatory gates before comparing cost or speed.</figcaption></figure><div class="table-wrap" role="region" aria-label="Article comparison table" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th scope="col">Use case</th>
+<th scope="col">Candidate direction</th>
+<th scope="col">Mandatory verification</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Conventional commercial fleet with required history</td>
+<td>Supported TCP stream protocol is often a practical starting
+point</td>
+<td>Durable acceptance contract, reconnect replay, correct event
+identity</td>
+</tr>
+<tr class="even">
+<td>High-frequency expendable current-position samples</td>
+<td>Supported UDP protocol may be considered</td>
+<td>Define acceptable missing data, freshness, pacing and position
+ordering</td>
+</tr>
+<tr class="odd">
+<td>Battery-powered asset tracker</td>
+<td>Either supported design</td>
+<td>Measure battery and data under same reporting, coverage and
+acknowledgment policy</td>
+</tr>
+<tr class="even">
+<td>Required event records over UDP</td>
+<td>Only a protocol/implementation with appropriate reliability
+mechanisms</td>
+<td>Bounded recovery, durable source buffer, deduplication, retry and
+authorization</td>
+</tr>
+<tr class="odd">
+<td>Remote configuration or commands</td>
+<td>The transport and exchange contract explicitly supported by
+firmware</td>
+<td>Authorized reachability, expiry, correlation and outcome
+confirmation</td>
+</tr>
+<tr class="even">
+<td>Mixed legacy and modern fleet</td>
+<td>Separate compatible listener paths feeding common application
+semantics</td>
+<td>Per-model qualification, access separation and operational
+visibility</td>
+</tr>
+</tbody>
+</table>
+</div><p>The table suggests evaluation directions, not universal device
+capabilities. For an important event record, UDP without a delivery
+strategy is not acceptable merely because current position updates can
+tolerate gaps. For a low-latency application, TCP can still perform well
+under the right network and workload; UDP does not guarantee a
+deadline.</p>
+<h3 id="treat-each-decision-as-a-contract">Treat each decision as a
+contract</h3>
+<p>For every approved device profile, record the exact firmware, allowed
+transport and port, purpose, expected message rate, data classes and
+whether each class may expire or must be recovered. Define the
+application response, durable acceptance point, identity and
+deduplication behavior, replay window, command outcomes and security
+controls.</p>
+<p>Then list the test thresholds that actually determine approval. For
+example, require correct unique record reconciliation at a declared
+deadline for protected history. Define a freshness deadline for live
+updates and separately account for dropped or expired samples. Agree on
+a maximum recovery window rather than leaving the term “real-time”
+undefined.</p>
+<p>The included <a href="tools/transport-decision.csv">transport
+decision template</a> provides editable fields without prepopulating
+fabricated outcomes or hardware compatibility. Use actual evidence and
+record unresolved requirements.</p>
+<p><a id="tests"></a></p>
+<h2 id="11-validate-the-decision-with-real-acceptance-tests">11.
+Validate the decision with real acceptance tests</h2>
+<p>A transport comparison must use equal conditions: the same compatible
+device and firmware (if both modes are available), telemetry fields,
+update interval, coverage profile, retained data, customer operations,
+security requirements and the same measurement boundaries. If one mode
+changes hardware or required data semantics, disclose that difference
+instead of describing it as a controlled comparison.</p>
+<p>Test on an authorized isolated staging deployment and representative
+physical devices. Do not send test traffic to public demo systems or
+live customer devices without permission.</p>
+<div class="table-wrap" role="region" aria-label="Article comparison table" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th scope="col">Test</th>
+<th scope="col">What to observe</th>
+<th scope="col">Acceptance evidence</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Initial connectivity</td>
+<td>Expected listener, protocol handshake or datagram receipt</td>
+<td>Correct enrolled identity and known golden telemetry</td>
+</tr>
+<tr class="even">
+<td>TCP stream handling</td>
+<td>Split and combined messages; incomplete stream</td>
+<td>Correct frame boundaries, bounded handling and no false records</td>
+</tr>
+<tr class="odd">
+<td>UDP datagram handling</td>
+<td>Missing, reordered, repeated and oversized inputs</td>
+<td>Defined behavior without stale-state regression or incorrect
+duplicates</td>
+</tr>
+<tr class="even">
+<td>ACK loss and retry</td>
+<td>Valid retry after acceptance confirmation is lost</td>
+<td>Correct unique record count and documented sender recovery</td>
+</tr>
+<tr class="odd">
+<td>Coverage interruption</td>
+<td>Device offline with known observations, then reconnect</td>
+<td>Required history restored within agreed window; latest state remains
+appropriate</td>
+</tr>
+<tr class="even">
+<td>Endpoint change</td>
+<td>Authorized device reconnect or mapping change</td>
+<td>Identity remains tied to appropriate customer, stale endpoint
+handled</td>
+</tr>
+<tr class="odd">
+<td>Security and authorization</td>
+<td>Valid and invalid enrolled synthetic identities</td>
+<td>Unauthorized data and operations rejected; no cross-tenant
+leakage</td>
+</tr>
+<tr class="even">
+<td>Mixed server load</td>
+<td>Live ingestion with customer sessions, API and report activity</td>
+<td>Required latency, queue stability, completeness and headroom</td>
+</tr>
+<tr class="odd">
+<td>Command lifecycle</td>
+<td>Only safe, authorized non-actuating test command or simulated
+receipt</td>
+<td>Correlated acknowledgment and outcome; expired/repeated requests
+handled</td>
+</tr>
+</tbody>
+</table>
+</div><p>Use suitable authorized lab facilities or a protocol-faithful
+simulator to introduce controlled network faults, then compare expected
+and actual logical events. The socket demo in this article does not
+create packet loss or model mobile service; use the virtual trace to
+reason about policies, not as evidence of hardware behavior.</p>
+<p>Do not use remote actions that control a real vehicle to prove
+command responsiveness. Use a benign documented status query or bench
+fixture, and verify the actual intended semantics from the authorized
+device documentation.</p>
+<p>The companion <a href="tools/qualification-checklist.csv">qualification checklist</a> is
+a blank test template for the exact deployment. Record actual
+environment, configuration, device model, firmware, expected result,
+observed result and evidence location.</p>
+<h3 id="correct-comparison-metrics">Correct comparison metrics</h3>
+<p>Measure the following together:</p>
+<ul>
+<li>Successfully offered application reports and unique expected
+observations, not only packets.</li>
+<li>Correct durable records by the declared deadline, missing IDs,
+duplicate copies and wrong records.</li>
+<li>Scheduled offer-to-durable acceptance and eligible live
+offer-to-authorized visibility, using the same clock and defined
+boundaries.</li>
+<li>p50 and supported tail percentiles with sample counts, alongside
+timeouts and unfinished work.</li>
+<li>Application ACK semantics, recovery time, maximum queue age and
+confirmed command outcomes where in scope.</li>
+<li>Per-component resource trends, active sessions or device-state
+counts, bidirectional network bytes and measured power/data costs where
+relevant.</li>
+</ul>
+<p>In the virtual example, UDP without retry has the shortest maximum
+delay among delivered records precisely because the missing record is
+excluded. The right comparison evaluates both completeness and delay; a
+fast partial result and a complete slower result are not equivalent
+unless the data contract permits the difference.</p>
+<p>The companion Python regression suite completed <strong>14 passing
+tests</strong>, covering exact loopback message recovery, framing edge
+cases, deterministic loss/recovery outcomes, late observation semantics
+and header arithmetic. That confirms the supplied educational lab, not a
+real tracker or platform test.</p>
+<p><a id="open-vts"></a></p>
+<h2 id="12-apply-the-framework-to-open-vts">12. Apply the framework to
+Open VTS</h2>
+<p>Open VTS is primarily designed as self-hosted vehicle tracking
+software, according to its <a href="https://openvts.io/resources/documentation/getting-started/what-is-open-vts">official
+product documentation</a>. The business operating the environment
+selects and maintains its infrastructure. That makes correct endpoint
+configuration, source compatibility and operational acceptance
+particularly important.</p>
+<p>For an Open VTS evaluation, use this process:</p>
+<ol type="1">
+<li>Start with the <a href="https://openvts.io/resources/documentation/devices-protocols/supported-devices-protocols-ports">supported
+GPS device protocol and port documentation</a>. Verify the exact device,
+firmware, protocol variant and intended transport in the installed
+release.</li>
+<li>Confirm the authorized server address and listener configuration,
+then apply the appropriate scoped firewall rules using the official <a href="https://openvts.io/resources/documentation/getting-started/prepare-linux-server">server
+preparation guidance</a>.</li>
+<li>Test one representative physical tracker against known expected
+position, timestamp and mandatory telemetry. Verify the documented
+application acknowledgment and command behavior.</li>
+<li>Declare the data-acceptance and latest-state contract. Measure how
+the actual system handles reconnect, duplicate delivery, late
+observations and temporary downstream delays.</li>
+<li>Increase the workload in a controlled staging test and verify
+business-facing outcomes. Use the <a href="https://openvts.io/resources/guides-and-e-books/open-vts-deployment-infrastructure-planning-guide">deployment
+and infrastructure guide</a> to inform planning; do not equate a
+planning figure with measured capacity.</li>
+<li>Qualify each device and firmware combination that matters to
+customers before rolling out a new transport setting across a
+fleet.</li>
+</ol>
+<p>The public documentation establishes what the product is and how
+operators should verify compatible device endpoints. It does not
+establish that every listed model implements both transports, TLS, DTLS,
+every command or every sensor. The companion lab uses a fictional
+protocol and is not an Open VTS listener implementation.</p>
+<p><a id="faq"></a></p>
+<h2 id="13-frequently-asked-questions">13. Frequently asked
+questions</h2>
+<h3 id="which-is-better-for-a-gps-tracker-tcp-or-udp">Which is better
+for a GPS tracker, TCP or UDP?</h3>
+<p>Use the transport supported by the exact tracker protocol and
+receiving platform. TCP is a practical starting point when ordered
+reliable byte delivery is required. UDP is suitable for supported
+datagram designs when the application can tolerate loss or explicitly
+implement recovery and pacing. Neither alone establishes storage
+durability or device compatibility.</p>
+<h3 id="is-udp-always-faster-than-tcp-for-gps-tracking">Is UDP always
+faster than TCP for GPS tracking?</h3>
+<p>No. UDP avoids TCP-specific connection and ordered-retransmission
+behavior, but actual latency depends on network conditions, application
+retries, queueing, message rate, decoding, persistence and dashboard
+updates. Compare observed end-to-end latency and data completeness under
+equivalent conditions.</p>
+<h3 id="can-gps-packets-be-lost-when-using-tcp">Can GPS packets be lost
+when using TCP?</h3>
+<p>TCP attempts to deliver ordered bytes while the connection remains
+viable. Connections can fail, a device can run out of buffered
+observations, or the application may acknowledge a record before
+recoverable storage. Lost business observations are still possible even
+when TCP is used.</p>
+<h3 id="does-udp-support-acknowledgments">Does UDP support
+acknowledgments?</h3>
+<p>UDP itself has no built-in delivery acknowledgment. An application
+protocol can define its own acknowledgment and retry contract. The
+tracker and listener must both implement the compatible version and
+behavior, including failure and duplicate handling.</p>
+<h3 id="can-the-same-gps-tracking-server-use-tcp-and-udp-on-the-same-port-number">Can
+the same GPS tracking server use TCP and UDP on the same port
+number?</h3>
+<p>TCP and UDP have separate transport-specific port namespaces. A
+numeric port may be bound separately for each if the application and
+environment allow it. This does not make their traffic formats
+interchangeable; each transport still needs a compatible configured
+listener and appropriate network policy.</p>
+<h3 id="should-a-gps-tracking-platform-use-udp-for-every-frequent-location-update">Should
+a GPS tracking platform use UDP for every frequent location update?</h3>
+<p>Not necessarily. Frequency alone does not establish whether an
+observation may be lost, whether buffered history must be recovered, or
+whether the device supports the required mode. Define how live samples
+and authoritative history are used, then test the supported protocol's
+behavior.</p>
+<h3 id="does-tcp-automatically-encrypt-gps-data">Does TCP automatically
+encrypt GPS data?</h3>
+<p>No. Plain TCP does not encrypt data or authenticate the peer. Neither
+does plain UDP. Compatible security layers such as TLS or DTLS require
+verified support and correct configuration; application identity and
+authorization need separate validation.</p>
+<h3 id="does-switching-from-tcp-to-udp-reduce-sim-data-costs">Does
+switching from TCP to UDP reduce SIM data costs?</h3>
+<p>It may reduce some transport overhead under specific assumptions, but
+actual billed traffic depends on message batching, headers,
+acknowledgment, retries, security, carrier accounting and connection
+behavior. Measure representative bidirectional traffic and compare
+equivalent requirements.</p>
+<h3 id="how-should-late-udp-or-tcp-gps-records-be-processed">How should
+late UDP or TCP GPS records be processed?</h3>
+<p>Use the real device's event identity, original observation timestamp,
+validity and documented ordering policy. Valid late data may fill
+historical gaps without replacing a newer valid current position. Test
+duplicate side effects and sequence resets explicitly.</p>
+<p><a id="toolkit"></a></p>
+<h2 id="14-download-the-transport-evaluation-toolkit">14. Download the
+transport evaluation toolkit</h2><p><a class="download" href="tools/transport-lab.zip" download>Download the Python lab, tests and worksheets (ZIP)</a></p><p>Extract the ZIP, open its parent project folder containing <code>tools</code>, then use the commands below.</p>
+<p>The included toolkit runs with Python 3.10 or newer, using the
+standard library. The loopback demonstration binds only to 127.0.0.1 on
+ephemeral local ports; it sends a fixed pair of small messages and
+closes immediately. The virtual-time trace and overhead calculation run
+without network traffic.</p>
+<pre class="bash"><code>cd tools
+python test_transport_lab.py
+python transport_lab.py --out my-results</code></pre>
+<p>Use a new results directory; the script refuses to overwrite an
+existing directory. Run locally with ordinary permission to use loopback
+sockets. The expected successful outputs are two recovered messages for
+each transport, 14 passing regression tests, the deterministic delivery
+order and forward-byte model shown here. Socket restrictions or timeouts
+can prevent the local demonstration from running in a particular
+environment.</p>
+<p>Review the <a href="tools/run-output.txt">actual run output</a>, <a href="tools/run-environment.txt">recorded environment</a>, <a href="tools/results/delivery-trace.csv">delivery trace</a>, and <a href="tools/results/summary.json">summary</a>. Then fill in the <a href="tools/transport-decision.csv">transport decision</a> and <a href="tools/qualification-checklist.csv">qualification checklist</a> for
+the actual devices you operate.</p>
+<p>The goal is not to declare a winner between two transport protocols.
+It is to define and verify a communication contract that delivers the
+right data to the right customer within the required time, preserves
+what matters, and recovers from the failures real fleets encounter.</p>
+<hr>
+<p>For a practical fleet trial, use the <a href="../best-white-label-gps-tracking-software/">Open VTS reseller pilot guide</a> to check delayed positions, customer permissions and route recovery.</p><h2 id="technical-references">Technical references</h2>
+<p>Only official Open VTS resources and government-hosted technical
+documents are referenced. Government materials inform the general
+engineering principles; they do not endorse Open VTS, certify hardware
+or establish platform performance.</p>
+<ul>
+<li><a href="https://openvts.io/resources/blog/gps-tracking-server">Open
+VTS — GPS Tracking Server: Architecture, Ports, Protocols &amp;
+Security</a></li>
+<li>NASA
+Contractor Report 2000-209922 — Aeronautical Related Applications Using
+ATN and TCP/IP Research Report, Section 2.5.2</li>
+<li>U.S.
+DOE Office of Science — FY2020 Phase I Technical Topics, Transport Layer
+Protocol Development</li>
+<li>NASA
+— Challenges Using the Linux Network Stack for Real-Time
+Communication</li>
+<li>NIST
+— Guidelines on Firewalls and Firewall Policy, Section 2.1.2</li>
+<li><a href="https://openvts.io/resources/documentation/devices-protocols/supported-devices-protocols-ports">Open
+VTS — Supported GPS Devices, Protocols &amp; Ports</a></li>
+<li>NIST
+CSRC — Authenticated Protected Channel Glossary</li>
+<li>NISTIR
+8259A — IoT Device Cybersecurity Capability Core Baseline</li>
+<li><a href="https://openvts.io/resources/documentation/getting-started/prepare-linux-server">Open
+VTS — Prepare a Linux Server</a></li>
+<li><a href="https://openvts.io/resources/guides-and-e-books/open-vts-deployment-infrastructure-planning-guide">Open
+VTS — Deployment &amp; Infrastructure Planning Guide</a></li>
+<li><a href="https://openvts.io/resources/documentation/getting-started/what-is-open-vts">Open
+VTS — What Is Open VTS?</a></li>
+</ul>
+<p><a href="#article">Back to top ↑</a> · <a href="../../">All technical articles</a></p></article></main></body></html>
