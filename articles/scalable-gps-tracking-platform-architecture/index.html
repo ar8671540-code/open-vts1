@@ -1,0 +1,106 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Scalable GPS Tracking Platform Architecture | Open VTS</title><meta name="description" content="Design a scalable GPS tracking platform that keeps live maps current while recovering delayed trips. Size a reconnect burst and test a PostgreSQL update rule."><link rel="canonical" href="https://ar8671540-code.github.io/open-vts1/articles/scalable-gps-tracking-platform-architecture/"><meta property="og:title" content="Scalable GPS Tracking Platform Architecture | Open VTS"><meta property="og:description" content="Design a scalable GPS tracking platform that keeps live maps current while recovering delayed trips. Size a reconnect burst and test a PostgreSQL update rule."><meta property="og:type" content="article"><meta property="og:url" content="https://ar8671540-code.github.io/open-vts1/articles/scalable-gps-tracking-platform-architecture/"><meta property="og:image" content="https://ar8671540-code.github.io/open-vts1/articles/scalable-gps-tracking-platform-architecture/architecture.png"><meta name="twitter:card" content="summary_large_image"><script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"How to Build a Scalable GPS Tracking Platform: An Engineer’s Guide to System Architecture","description":"Design a scalable GPS tracking platform that keeps live maps current while recovering delayed trips. Size a reconnect burst and test a PostgreSQL update rule.","author":{"@type":"Organization","name":"Open VTS","url":"https://openvts.io/"},"mainEntityOfPage":"https://ar8671540-code.github.io/open-vts1/articles/scalable-gps-tracking-platform-architecture/","image":"https://ar8671540-code.github.io/open-vts1/articles/scalable-gps-tracking-platform-architecture/architecture.png"}</script><style>@font-face{font-family:Inter;src:url(inter.woff2)}body{max-width:780px;margin:auto;padding:5vw 5vw 80px;color:#16252e;font:18px/1.7 Inter,Arial,sans-serif}nav{border-bottom:1px solid #cdd;padding-bottom:20px}h1,h2,h3{line-height:1.18;letter-spacing:-.03em;margin-top:1.6em}h1{font-size:clamp(32px,5vw,52px);margin-top:1em}a,em{color:#086354}img{width:100%;height:auto;border-radius:12px}pre,table{display:block;overflow:auto;background:#f2f6f6;padding:12px;font-size:16px}td,th{text-align:left;padding:10px;border-bottom:1px solid #ccd}pre{background:#101d26;color:white}footer{font-size:14px}</style></head><body><nav><a href="../../">Open VTS / Technical articles</a></nav><main><article><h1>How to Build a Scalable GPS Tracking Platform: An Engineer’s Guide to System Architecture</h1>
+<p><em>Open VTS · Engineering guide</em></p>
+<p>At 09:12, a van reports its position outside a pharmacy. Three seconds later, the dispatch map puts it back at the depot. Both coordinates are accurate. The depot record was captured at 09:03 and spent nine minutes in the tracker’s buffer.</p>
+<p>A faster database can make this mistake happen faster. To build a scalable GPS tracking platform, give each location report two separate jobs. Preserve valid observations for trip history. Move the live marker only when an observation is newer than the one already displayed. Then size the path between those decisions for the moment thousands of trackers reconnect.</p>
+<p><img width="1200" height="630" src="architecture.png" alt="Tracker reports enter a durable inbox. A worker records history and conditionally updates current position before notifying the map."></p>
+<h2>Start with the failure you need to survive</h2>
+<p>Imagine a fleet of 30,000 vehicles sending one fix every 15 seconds. A regional outage disconnects 6,000 of them for ten minutes. Each affected device stores 40 fixes. When coverage returns, assume every device sends its stored fixes over the next minute while the whole fleet resumes normal reporting.</p>
+<table>
+<thead>
+<tr>
+<th>Workload</th>
+<th>Calculation</th>
+<th align="right">Result</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Normal traffic</td>
+<td>30,000 ÷ 15</td>
+<td align="right">2,000 fixes/s</td>
+</tr>
+<tr>
+<td>Buffered records</td>
+<td>6,000 × 40</td>
+<td align="right">240,000 fixes</td>
+</tr>
+<tr>
+<td>Extra replay traffic</td>
+<td>240,000 ÷ 60</td>
+<td align="right">4,000 fixes/s</td>
+</tr>
+<tr>
+<td>Combined recovery traffic</td>
+<td>2,000 + 4,000</td>
+<td align="right">6,000 fixes/s</td>
+</tr>
+</tbody></table>
+<p>These are illustrative averages, not Open VTS benchmarks. A packet can contain many fixes. If the devices reconnect within five seconds, the gateway also faces an average of 1,200 connection attempts per second during that interval. Test connection setup, packet decoding and database writes separately.</p>
+<h3>How long will the queue take to drain?</h3>
+<p>Suppose the gateway can durably accept the entire burst, but workers commit only 3,500 fixes per second. Starting empty, the queue gains 2,500 fixes each second for a minute. That leaves 150,000 waiting. Once replay ends, normal traffic consumes 2,000 of the 3,500 available slots each second. The remaining 1,500 clear the queue in <strong>100 more seconds</strong>.</p>
+<p>That gives an engineer a concrete design choice. If dispatch needs fresh positions throughout recovery, a single first-in, first-out queue may be a poor fit even when every record eventually lands. At the peak backlog, a new fix could wait roughly 43 seconds behind older work at the assumed service rate.</p>
+<p>Reserve processing capacity for recent fixes and give historical replay a guaranteed share so it cannot starve. Apply a per-fleet quota if one customer can monopolize either path. Measure both queues under load. If a tracker sends its oldest records first, the server cannot prioritize a fresh fix it has yet to receive. Show the age of the last known position until one arrives.</p>
+<h2>Give the gateway a precise acknowledgement rule</h2>
+<p>A gateway owns the device connection, identifies the tracker and decodes complete frames. Resolve the tracker’s identity against a trusted registry. For devices shared across customers over time, keep an assignment history so a late record from yesterday cannot appear in today’s customer account. Hold ambiguous records for review.</p>
+<p>The <a href="https://wiki.teltonika-gps.com/view/Help_with_Server_FAQ">Teltonika Codec 8 server FAQ</a> describes a response containing the number of records received. That count has operational consequences. If the gateway replies while the records exist only in process memory, a crash can leave the server with no copy of data it has already accepted.</p>
+<p>For a protocol that permits it, validate and commit the batch to a durable inbox before sending the application acknowledgement. Decide which failures that commit must survive, then test them. A local disk can survive a process restart and still disappear with the host. Check the tracker’s response timeout against commit latency, including replication.</p>
+<p>If a response is lost after commit, the device may send the same batch again. Handle that retry explicitly. The <a href="https://ar8671540-code.github.io/open-vts1/articles/tcp-vs-udp-gps-tracking/">Open VTS transport guide</a> covers the difference between transport delivery and application acceptance.</p>
+<h2>Store three times and two kinds of state</h2>
+<p>Keep the device’s observation time, the gateway’s receipt time and the time a change becomes visible to readers. They answer different questions. A nine-minute gap before receipt points upstream of the worker. A nine-minute gap after receipt points inside the platform. Check clock synchronization before drawing either conclusion.</p>
+<h3>Write history once</h3>
+<p>Use a stable event identity that survives retransmission. For a device with a persistent boot identifier and a sequence number unique within that boot, a possible key is fleet, tracker, boot and sequence. Verify those guarantees on real firmware. A server-generated connection ID changes on reconnect and will defeat this scheme.</p>
+<p>If the device supplies no reliable identifier, keep the raw record under a retention policy and flag suspected duplicates. Two stationary samples can share coordinates. Even timestamps can collide on devices with coarse clocks. Record the uncertainty before removing anything from a trip.</p>
+<h3>Advance the map conditionally</h3>
+<p>For one active tracker per vehicle, keep a current-position row keyed by fleet and vehicle. The following PostgreSQL example assumes validated UTC timestamps, non-null fields and a unique constraint on that pair. The worker has already checked the active assignment and rejected implausibly future-dated fixes.</p>
+<pre><code class="language-sql">INSERT INTO current_position AS p
+  (fleet_id, vehicle_id, observed_at, lat, lon)
+VALUES
+  (7, 42, &#39;2027-01-01 09:03:00+00&#39;, 28.61, 77.20)
+ON CONFLICT (fleet_id, vehicle_id)
+DO UPDATE SET
+  observed_at = EXCLUDED.observed_at,
+  lat = EXCLUDED.lat,
+  lon = EXCLUDED.lon
+WHERE EXCLUDED.observed_at &gt; p.observed_at
+RETURNING vehicle_id, observed_at;
+</code></pre>
+<p>If the pharmacy fix at 09:12 UTC is already present, the depot fix returns no row. PostgreSQL documents the conditional update and <a href="https://www.postgresql.org/docs/current/sql-insert.html">which rows appear in RETURNING</a>. Equal timestamps leave the first position in place. If two different locations share that time, flag the conflict and use a verified device ordering field if available.</p>
+<p>Within one transaction, insert the unique history event, attempt the position change and write a map notification to an outbox only when the position changes. Commit before marking the inbox item complete. A separate sender can retry outbox delivery. Have clients ignore older or repeated versions, since delivery order can change again between the database and the browser.</p>
+<p>A late depot fix can still change the departure time on a trip report. Recompute the affected interval with the adjacent fixes on either side. Keep the correction separate from live geofence notifications so a dispatcher does not receive a fresh departure alert nine minutes late.</p>
+<h2>Scale whichever stage is falling behind</h2>
+<p>Start with a gateway, a worker and a relational database that holds the inbox, history, current positions and outbox. That is a reasonable starting design when a recovery test passes and operations staff can restore it. A dedicated messaging service adds another system to monitor and recover. Introduce it when measured contention or buffering requirements justify the cost.</p>
+<table>
+<thead>
+<tr>
+<th>What operators see</th>
+<th>What to inspect first</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Reconnects fail while workers sit idle</td>
+<td>Connection limits, handshake latency and gateway CPU</td>
+</tr>
+<tr>
+<td>Receipt is prompt but the map falls behind</td>
+<td>Oldest recent fix waiting, worker throughput and database lock waits</td>
+</tr>
+<tr>
+<td>Database state is current but browsers lag</td>
+<td>Outbox age, subscription size and slow clients</td>
+</tr>
+<tr>
+<td>One fleet delays every other fleet</td>
+<td>Per-fleet queue age and scheduling fairness</td>
+</tr>
+</tbody></table>
+<p>For a crowded map, send a snapshot scoped to the viewer’s authorized vehicles, followed by versioned changes. When a browser falls behind, coalesce intermediate map updates by vehicle and refresh the snapshot after a gap. Keep those shortcuts out of history and alert processing. A vehicle can cross a boundary and return between two screen refreshes.</p>
+<h2>Run a recovery drill before adding servers</h2>
+<p>Use synthetic records with known IDs and a single clock. Start with the van, then repeat at fleet scale.</p>
+<ol>
+<li>Deliver the 09:12 pharmacy fix, the 09:03 depot fix and a duplicate of the pharmacy fix. Expect two history events, one current position at the pharmacy and one logical map change.</li>
+<li>Stop the gateway after the inbox commit but before its reply. Replay the batch and reconcile unique IDs against history after recovery.</li>
+<li>Inject a future-dated record, followed by a legitimate new fix. Verify the bad clock cannot freeze the marker or overwrite the good position.</li>
+<li>Replay the 240,000 buffered fixes alongside normal traffic. Plot the oldest waiting fix in each queue, map freshness for unaffected vehicles and time until history catches up. Compare the observed drain time with the 100-second estimate only if the test uses the same throughput assumptions.</li>
+</ol>
+<p>Agree on acceptable map age and report delay with dispatch before the drill. If the map stays current but yesterday’s trips never settle, replay needs more capacity. If history catches up while dispatch watches stale markers, protect the live path first.</p>
+<p>The most revealing acceptance test is still the van at the pharmacy. <strong>Can the platform correct the trip without moving the van back to the depot?</strong> Once that works for one vehicle, repeat it during a regional reconnect and measure how long each reader waits.</p>
+</article></main><footer><a href="../best-white-label-gps-tracking-software/assets/Inter-LICENSE.txt">Inter font license</a></footer></body></html>
